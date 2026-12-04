@@ -20,6 +20,7 @@ OPT_ROUTES: Tuple[Dict[str, str], ...] = (
     {"method": "GET", "path": "/api/v1/editions", "summary": "查询词典、目录、限制与遥测世代"},
     {"method": "GET", "path": "/api/v1/blanks", "summary": "按查询参数执行光学棱镜毛坯跨语采购检索"},
     {"method": "POST", "path": "/api/v1/blanks", "summary": "按 JSON 请求体执行光学棱镜毛坯跨语采购检索"},
+    {"method": "POST", "path": "/api/v1/substitutes", "summary": "冕牌系缺货时检索可询价替代清单（跨谱系门禁与末位名额说明）"},
     {"method": "GET", "path": "/api/v1/lexicon", "summary": "列出当前词典规则"},
     {"method": "POST", "path": "/api/v1/lexicon", "summary": "新增或更新词典规则并推进世代"},
     {"method": "GET", "path": "/api/v1/catalog", "summary": "列出在线主目录记录"},
@@ -188,6 +189,26 @@ class OpticBlankRequestHandler(BaseHTTPRequestHandler):
                     at=at,
                     zone=str(body.get("zone", body.get("glass_series", ""))),
                     limit=max(1, min(20, int(body.get("limit", 5)))),
+                    user_id=str(body["user_id"]) if body.get("user_id") else None,
+                    subject_id=str(body.get("subject_id", "")),
+                    layer=str(body.get("layer", "")),
+                    history=hist_list,
+                )
+                self._send_opt_json(HTTPStatus.OK, res)
+                return
+
+            if route == "/api/v1/substitutes":
+                inquiry_raw = body.get("inquiry", {})
+                if not isinstance(inquiry_raw, dict):
+                    raise ValueError("OPT_INQUIRY_MUST_BE_OBJECT")
+                hist_raw = body.get("history")
+                hist_list: Optional[List[str]] = [str(x) for x in hist_raw] if isinstance(hist_raw, list) else None
+                res = self._pipe.execute_opt_substitute_query(
+                    query_text=str(body.get("query", body.get("text", ""))),
+                    at=at,
+                    zone=str(body.get("zone", body.get("glass_series", "冕牌系"))) or "冕牌系",
+                    limit=max(1, min(20, int(body.get("limit", 5)))),
+                    inquiry=inquiry_raw,
                     user_id=str(body["user_id"]) if body.get("user_id") else None,
                     subject_id=str(body.get("subject_id", "")),
                     layer=str(body.get("layer", "")),

@@ -103,6 +103,75 @@ def opt_ips_weight(opt_exp_pos: int) -> float:
     return min(2.0, 1.0 / opt_prop)
 
 
+_OPT_PART_NUM_RE = re.compile(r"[^0-9a-z]+")
+
+
+def _opt_normalize_part_number(opt_text: str) -> str:
+    """剥离非字母数字字符，得到可前缀比较的编号归一形（如 H-K9L → hk9l）。"""
+    return _OPT_PART_NUM_RE.sub("", opt_text.lower())
+
+
+def _opt_item_coating_text(glass_blank: OpticBlankCatalogItem) -> str:
+    opt_raw = glass_blank.opt_meta.get("coating", "")
+    if isinstance(opt_raw, (list, tuple)):
+        return " ".join(str(c) for c in opt_raw).strip().lower()
+    return str(opt_raw).strip().lower()
+
+
+def _opt_attribute_fallback_pass(
+    opt_pool: Sequence[OpticBlankCatalogItem],
+    opt_qterms: Sequence[str],
+    opt_done_ids: Sequence[str],
+) -> List[OpticBlankRecallHit]:
+    """属性兜底通道：主路（词条 BM25 + 编码双路 RRF）未召回的在售料号，
+    只要查询词以编号前缀命中规格代码、或以镀膜标签命中 extra_meta.coating，
+    就以 tier=1 放宽命中并入候选，保证"主路没召回也得找得到"。"""
+    opt_seen = set(opt_done_ids)
+    opt_cands: List[Tuple[float, OpticBlankCatalogItem, Tuple[str, ...]]] = []
+    for glass_blank in opt_pool:
+        if glass_blank.blank_id in opt_seen:
+            continue
+        opt_code_norm = _opt_normalize_part_number(glass_blank.blank_code)
+        opt_coating = _opt_item_coating_text(glass_blank)
+        opt_matched: List[str] = []
+        if len(opt_code_norm) >= 3:
+            for opt_tm in opt_qterms:
+                opt_tn = _opt_normalize_part_number(opt_tm)
+                if len(opt_tn) < 3 or not any(ch.isdigit() for ch in opt_tn):
+                    continue
+                if opt_code_norm.startswith(opt_tn) or opt_tn.startswith(opt_code_norm):
+                    opt_matched.append(f"code_prefix:{opt_tm}")
+        if opt_coating:
+            for opt_tm in opt_qterms:
+                opt_tl = opt_tm.lower().strip()
+                if len(opt_tl) >= 2 and (opt_tl in opt_coating or opt_coating in opt_tl):
+                    opt_matched.append(f"coating:{opt_tm}")
+        if not opt_matched:
+            continue
+        opt_sc = 0.0
+        if any(m.startswith("code_prefix:") for m in opt_matched):
+            opt_sc += 0.6
+        if any(m.startswith("coating:") for m in opt_matched):
+            opt_sc += 0.4
+        opt_cands.append((opt_sc, glass_blank, tuple(sorted(set(opt_matched)))))
+    opt_cands.sort(key=lambda r: (-r[0], r[1].blank_id))
+    opt_out: List[OpticBlankRecallHit] = []
+    for opt_idx, (opt_sc, glass_blank, opt_matched) in enumerate(opt_cands):
+        opt_out.append(
+            OpticBlankRecallHit(
+                blank_id=glass_blank.blank_id,
+                opt_bm25=0.0,
+                opt_sec_raw=opt_sc,
+                opt_rrf=0.25 / (60.0 + opt_idx + 1.0),
+                opt_ips=1.0,
+                opt_matched=opt_matched,
+                opt_ch_note="opt_attribute_fallback",
+                opt_tier=1,
+            )
+        )
+    return opt_out
+
+
 def _opt_dual_pass(
     opt_vis_items: Sequence[OpticBlankCatalogItem],
     opt_qterms: Sequence[str],
@@ -178,9 +247,16 @@ def opt_execute_recall(
         )
     opt_trc: List[str] = ["opt:tier0_strict_visible_recall"]
     opt_rhits = _opt_dual_pass(opt_vis_items, opt_qterms, opt_tzone, opt_bscale, opt_sscale, opt_tier=0)
+    opt_pool = [it for it in opt_vis_items if not opt_tzone or it.glass_series == opt_tzone]
 
     if not opt_rhits and opt_tzone:
         opt_rhits = _opt_dual_pass(opt_vis_items, opt_qterms, "", opt_bscale, opt_sscale, opt_tier=0)
+        opt_pool = list(opt_vis_items)
+
+    opt_fb_hits = _opt_attribute_fallback_pass(opt_pool, opt_qterms, [h.blank_id for h in opt_rhits])
+    if opt_fb_hits:
+        opt_trc.append("opt:tier1_code_prefix_coating_fallback")
+        opt_rhits = list(opt_rhits) + opt_fb_hits
 
     if not opt_rhits:
         opt_trc.append("opt:zero_relevant_hits")

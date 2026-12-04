@@ -19,6 +19,9 @@ class OpticBlankRankedEntry:
     opt_qstart: int = -1
     opt_qend: int = -1
     opt_members: Tuple[str, ...] = field(default_factory=tuple)
+    opt_gate: str = ""
+    opt_dev_ratio: float = 0.0
+    opt_same_series: bool = False
 
     def serialize_opt_entry(self) -> Dict[str, Any]:
         opt_out: Dict[str, Any] = {
@@ -36,6 +39,10 @@ class OpticBlankRankedEntry:
             "decision_reason": self.opt_dec_reason,
             "ood_rejected": self.opt_ood,
         }
+        if self.opt_gate:
+            opt_out["quote_gate"] = self.opt_gate
+            opt_out["same_series"] = self.opt_same_series
+            opt_out["tolerance_edge_ratio"] = round(self.opt_dev_ratio, 6)
         if self.opt_exp_arm:
             opt_out["assigned_arm"] = self.opt_exp_arm
         if self.opt_quote:
@@ -58,9 +65,11 @@ class OpticBlankRankingPlan:
     opt_tripped: bool = False
     opt_trip_msg: str = ""
     opt_answer: str = ""
+    opt_non_quotable: Tuple[Dict[str, Any], ...] = field(default_factory=tuple)
+    opt_explain: Tuple[str, ...] = field(default_factory=tuple)
 
     def serialize_opt_plan(self) -> Dict[str, Any]:
-        return {
+        opt_out: Dict[str, Any] = {
             "outcome_code": self.opt_outcome_code,
             "blank_offers": [e.serialize_opt_entry() for e in self.opt_entries],
             "quota_allocation": dict(self.opt_quotas),
@@ -69,3 +78,8 @@ class OpticBlankRankingPlan:
             "breaker_reason": self.opt_trip_msg,
             "grounded_answer": self.opt_answer,
         }
+        if self.opt_non_quotable:
+            opt_out["non_quotable"] = [dict(nq) for nq in self.opt_non_quotable]
+        if self.opt_explain:
+            opt_out["substitute_explanations"] = list(self.opt_explain)
+        return opt_out

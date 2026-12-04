@@ -50,9 +50,10 @@ class OpticBlankReceiptCheck:
     opt_mismatched: Tuple[str, ...] = field(default_factory=tuple)
     opt_bound_ed: Dict[str, int] = field(default_factory=dict)
     opt_live_ed: Dict[str, int] = field(default_factory=dict)
+    opt_missing_items: Tuple[str, ...] = field(default_factory=tuple)
 
     def serialize_opt_check(self) -> Dict[str, Any]:
-        return {
+        opt_out: Dict[str, Any] = {
             "receipt_id": self.opt_receipt_id,
             "valid": self.opt_valid,
             "reason_code": self.opt_block_reason,
@@ -60,3 +61,6 @@ class OpticBlankReceiptCheck:
             "bound_editions": dict(self.opt_bound_ed),
             "live_editions": dict(self.opt_live_ed),
         }
+        if self.opt_missing_items:
+            opt_out["delisted_items"] = list(self.opt_missing_items)
+        return opt_out

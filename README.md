@@ -17,8 +17,8 @@
 - **M3 `export_spec_gate`（环保与出口禁运核验）**：按无铅合规与半开供应窗口拦截禁供光学毛坯批次。
 - **M4 `crosslang_recall`（跨语词表与参数召回）**：融合标准化牌号倒排与折射率参数近邻双路 RRF 召回。
 - **M5 `melt_batch_metrics`（熔炼双时点质检读数）**：读取双时点合规的应力双折射读数并在缺测时回退目录值。
-- **M6 `prism_ranker`（毛坯采购候选排序）**：综合跨语命中秩次、光学公差与交期余量产出清单。
-- **M7 `sourcing_receipt`（询盘回执与词表锁版）**：签发绑定跨语词表与目录世代的询盘回执并拦截旧版本。
+- **M6 `prism_ranker`（毛坯采购候选排序）**：综合跨语命中秩次、光学公差与交期余量产出清单；冕牌系缺货时输出带跨谱系询价门禁与末位名额说明的替代清单。
+- **M7 `sourcing_receipt`（询盘回执与词表锁版）**：签发绑定跨语词表与目录世代的询盘回执并拦截旧版本；入选料号下架后旧回执立即失效。
 
 ## 快速开始
 
@@ -30,6 +30,10 @@ PYTHONPATH=src python3 -m opticglass status
 # 2. 执行常规查询与脏数据退化演示
 PYTHONPATH=src python3 -m opticglass search-blanks --query "N-BK7 棱镜 无铅" --at "2026-12-02T10:00:00Z"
 PYTHONPATH=src python3 -m opticglass demo-dirty
+
+# 2b. 冕牌系缺货替代清单（跨谱系门禁 + 末位名额说明）
+PYTHONPATH=src python3 -m opticglass substitute-blanks --query "N-BK7 棱镜 无铅" --zone 冕牌系 \
+  --nd 1.5168 --vd 64.17 --nd-tol 0.001 --vd-tol 0.8 --limit 3
 
 # 3. 启动 HTTP 服务（默认端口 18254）
 PYTHONPATH=src python3 -m opticglass serve --host 0.0.0.0 --port 18254

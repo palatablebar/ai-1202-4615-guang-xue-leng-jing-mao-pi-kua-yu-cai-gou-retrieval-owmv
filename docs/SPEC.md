@@ -29,18 +29,27 @@
 - `GET /routes` → `200 OK`：返回全部已注册路由清单。
 - `GET /api/v1/editions` → `200 OK`：返回当前四维世代号与有效 Schema。
 - `GET|POST /api/v1/blanks` → `200 OK`：执行主查询，返回 `blank_offers`、词典解析、可见性决策、召回轨迹、遥测摘要及绑定世代的 `receipt`。
+- `POST /api/v1/substitutes` → `200 OK` / `400 Bad Request`：冕牌系缺货替代清单检索。请求体携带 `query`、`zone`（默认 `冕牌系`）、`limit` 与 `inquiry`（`nd`/`vd` 基准及 `nd_tol`/`vd_tol` 允差，缺省 `0.001`/`0.8`）；返回 `blank_offers`（可询价）、`non_quotable`（不可直接询价及理由）、`substitute_explanations`（末位名额取舍说明）与绑定世代的 `receipt`。
 - `POST /api/v1/lexicon` → `200 OK` / `400 Bad Request`：写入或更新词典规则并递增 `lexicon` 世代。
 - `POST /api/v1/catalog/stage` → `200 OK`：校验待发布批次，合法行写入暂存表，非法行原样返回至 `rejected`。
 - `POST /api/v1/catalog/publish` → `200 OK` / `409 Conflict`：校验 `expected_generation` 乐观锁后签发新世代。
 - `POST /api/v1/catalog/restore` → `200 OK` / `409 Conflict`：按历史快照恢复主目录并继续递增目录世代号，保留独立禁售约束。
 - `POST /api/v1/restrictions` / `POST /api/v1/grants` / `POST /api/v1/telemetry` → `200 OK`：分别推进 `restriction` / `telemetry` 世代。
-- `GET /api/v1/receipts/<receipt_id>` → `200 OK`（有效） / `409 Conflict`（世代已漂移） / `404 Not Found`。
-- `POST /api/v1/receipts/<receipt_id>/feedback` → `200 OK` / `409 Conflict`（陈旧回执拦截）。
+- `GET /api/v1/receipts/<receipt_id>` → `200 OK`（有效） / `409 Conflict`（世代已漂移或入选料号已下架） / `404 Not Found`。
+- `POST /api/v1/receipts/<receipt_id>/feedback` → `200 OK` / `409 Conflict`（陈旧回执或含已下架料号的回执拦截）。
 
-## 4. CLI 子命令约定
+## 4. 替代清单业务规则
+
+- **属性兜底召回**：在售料号的主路（词条 BM25 + 编码双路 RRF）无命中时，只要查询词以编号前缀命中规格代码、或以镀膜标签命中 `extra_meta.coating`，即以 `tier=1` 放宽命中并入候选（轨迹 `opt:tier1_code_prefix_coating_fallback`）。
+- **跨谱系询价门禁**：跨谱系替代料缺折射率 `nd` 或阿贝数 `vd`（`OPT_SUBSTITUTE_MISSING_ND_VD`）、询盘与目录均无基准（`OPT_SUBSTITUTE_NO_REFERENCE`）、或任一误差超询盘允差（`OPT_SUBSTITUTE_TOLERANCE_EXCEEDED`），一律不可直接询价；同谱系料省去换材复核直接可询价（`OPT_SAME_SERIES_NO_REQUAL`）。
+- **末位名额决策**：只剩一个名额且同/跨谱系候选并存时，同谱系候选偏差占比 ≥ `0.8`（允差边缘）且跨谱系候选偏差更小 → 选跨谱系（`OPT_FINAL_SLOT_CROSS_SERIES_LOWER_DEVIATION`）；否则选同谱系（`OPT_FINAL_SLOT_SAME_SERIES_NO_REQUAL`）。两种取舍均输出中文理由至 `substitute_explanations`。
+- **下架回执失效**：回执入选料号从主目录下架后，核验返回 `OPT_RECEIPT_ITEM_DELISTED`（HTTP 409）并拒绝继续询价反馈。
+
+## 5. CLI 子命令约定
 
 - `python3 -m opticglass init-db [--force]`：建表并幂等装载 `sample_data/baseline_seed.json`。
 - `python3 -m opticglass status`：打印当前数据库状态与四维世代。
 - `python3 -m opticglass search-blanks --query "..." [--at ...] [--zone ...]`：执行单次查询并输出结构化 JSON。
+- `python3 -m opticglass substitute-blanks --query "..." [--zone 冕牌系] [--nd ... --vd ... --nd-tol ... --vd-tol ...] [--limit ...]`：检索冕牌系缺货时的可询价替代清单并签发回执。
 - `python3 -m opticglass demo-dirty`：一键演示脏查询退化、零结果轨迹与坏行隔离。
 - `python3 -m opticglass stage / publish / restore / verify-receipt / feedback`：直接从终端验证目录发布、回滚与回执防漂移。

@@ -114,7 +114,24 @@ class OpticBlankAuditService:
         if opt_slip is None:
             return OpticBlankReceiptCheck(opt_receipt_id=opt_receipt_id, opt_valid=False, opt_block_reason="OPT_RECEIPT_NOT_FOUND")
         opt_live = self.read_opt_editions()
-        return opt_compare_editions(opt_receipt_id, opt_slip.opt_editions, opt_live)
+        opt_chk = opt_compare_editions(opt_receipt_id, opt_slip.opt_editions, opt_live)
+        if not opt_chk.opt_valid:
+            return opt_chk
+        if opt_slip.opt_item_ids:
+            opt_rows = self._opt_conn.execute("SELECT blank_id FROM opt_active_blanks").fetchall()
+            opt_active = {str(r[0]) for r in opt_rows}
+            opt_missing = tuple(iid for iid in opt_slip.opt_item_ids if iid not in opt_active)
+            if opt_missing:
+                return OpticBlankReceiptCheck(
+                    opt_receipt_id=opt_receipt_id,
+                    opt_valid=False,
+                    opt_block_reason="OPT_RECEIPT_ITEM_DELISTED",
+                    opt_mismatched=("catalog",),
+                    opt_bound_ed=opt_slip.opt_editions.serialize_opt_editions(),
+                    opt_live_ed=opt_live.serialize_opt_editions(),
+                    opt_missing_items=opt_missing,
+                )
+        return opt_chk
 
     def submit_opt_feedback(self, opt_receipt_id: str, opt_note: str, opt_at: str) -> Dict[str, Any]:
         opt_chk = self.verify_opt_receipt(opt_receipt_id)

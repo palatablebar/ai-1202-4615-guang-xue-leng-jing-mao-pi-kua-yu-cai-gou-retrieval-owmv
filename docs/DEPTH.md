@@ -33,3 +33,7 @@
 | TRAP-50 | 监测实验分组流量配比偏斜（SRM）及异常失败率，超阈值立即触发护栏告警与熔断 | `src/opticglass/melt_batch_metrics/anneal_feed.py` | `tests/test_melt_batch_metrics.py::TestOpticBlankTelemetry::test_srm_guardrail_breach_detection` |
 | TRAP-53 | 上游词典、目录、禁售或遥测任一变更均推进对应世代位并向回执与审计模块实时传播 | `src/opticglass/sourcing_receipt/service.py` | `tests/test_sourcing_receipt.py::TestOpticBlankAudit::test_edition_vector_propagation` |
 | TRAP-54 | 脏查询、空白字符或过期凭据进入请求链时优雅退化并返回清晰可观测状态，不崩溃 | `src/opticglass/multilingual_terms/service.py` | `tests/test_multilingual_terms.py::TestOpticBlankLexicon::test_dirty_query_graceful_degradation` |
+| TRAP-55 | 在售料号仅靠编号前缀或镀膜标签命中时，属性兜底通道以 tier=1 并入候选，主路零召回也可定位 | `src/opticglass/crosslang_recall/bilingual_index.py` | `tests/test_substitute_sourcing.py::TestOpticBlankSubstituteSourcing::test_code_prefix_fallback_recalls_in_stock_item` |
+| TRAP-56 | 跨谱系替代料缺折射率/阿贝数或任一误差超询盘允差，一律不可直接询价并进入 non_quotable 清单 | `src/opticglass/prism_ranker/substitute_quote.py` | `tests/test_substitute_sourcing.py::TestOpticBlankSubstituteSourcing::test_out_of_stock_cross_series_quotable_gate` |
+| TRAP-57 | 末位名额在同谱系免复核但临允差与跨谱系小偏差间取舍，决策理由写入 substitute_explanations | `src/opticglass/prism_ranker/substitute_quote.py` | `tests/test_substitute_sourcing.py::TestOpticBlankSubstituteSourcing::test_final_slot_cross_series_lower_deviation` |
+| TRAP-58 | 入选料号下架后含该料号的旧回执失效，核验返回 OPT_RECEIPT_ITEM_DELISTED 并拒绝继续询价 | `src/opticglass/sourcing_receipt/service.py` | `tests/test_substitute_sourcing.py::TestOpticBlankSubstituteSourcing::test_delisted_item_invalidates_receipt` |

@@ -116,6 +116,83 @@ class BlankSourcePipeline:
                 "receipt": slip.serialize_opt_receipt(),
             }
 
+    def execute_opt_substitute_query(
+        self,
+        query_text: str,
+        at: str = "2026-12-02T10:00:00Z",
+        zone: str = "冕牌系",
+        limit: int = 5,
+        inquiry: Optional[Dict[str, Any]] = None,
+        user_id: Optional[str] = None,
+        subject_id: str = "",
+        layer: str = "",
+        history: Optional[Sequence[str]] = None,
+        export_receipt_path: Optional[Path] = None,
+    ) -> Dict[str, Any]:
+        """冕牌系缺货替代清单检索：跨谱系门禁、末位名额决策说明与回执签发。"""
+        with self.opt_lock:
+            parsed = self.opt_lexicon.parse_opt_request(
+                query_text,
+                at,
+                history,
+            )
+            items = self.opt_catalog.list_opt_items()
+            cat_gen = self.opt_catalog.current_opt_cat_gen()
+            visibility = self.opt_restriction.evaluate_opt_items(
+                items,
+                at,
+                user_id,
+            )
+            recall_res = self.opt_recall.retrieve_opt_candidates(
+                parsed,
+                items,
+                visibility,
+                "",
+            )
+            bundle = self.opt_telemetry.resolve_opt_bundle(items, at)
+            plan = self.opt_ranker.rank_opt_substitutes(
+                recall_res,
+                items,
+                visibility,
+                bundle,
+                zone,
+                inquiry,
+                limit,
+                at,
+            )
+            slip = self.opt_audit.issue_opt_receipt(
+                parsed,
+                visibility,
+                plan,
+                cat_gen,
+                bundle.opt_tel_gen,
+                at,
+                export_receipt_path,
+            )
+            plan_data = plan.serialize_opt_plan()
+            vis_ids = set(visibility.opt_visible_ids)
+            series_in_stock = any(
+                it.glass_series == zone and it.blank_id in vis_ids for it in items
+            )
+            return {
+                "service": "opticglass",
+                "mode": "substitute_sourcing",
+                "evaluated_at": at,
+                "target_series": zone,
+                "series_in_stock": series_in_stock,
+                "inquiry": dict(inquiry or {}),
+                "outcome_code": plan_data["outcome_code"],
+                "blank_offers": plan_data["blank_offers"],
+                "non_quotable": plan_data.get("non_quotable", []),
+                "substitute_explanations": plan_data.get("substitute_explanations", []),
+                "grounded_answer": plan_data["grounded_answer"],
+                "query_analysis": parsed.serialize_opt_query(),
+                "visibility": visibility.serialize_opt_visibility(),
+                "recall": recall_res.serialize_opt_recall(),
+                "telemetry": bundle.serialize_opt_bundle(),
+                "receipt": slip.serialize_opt_receipt(),
+            }
+
     def upsert_opt_lexicon_rule(self, payload: Dict[str, Any], at: str) -> Dict[str, Any]:
         with self.opt_lock:
             return self.opt_lexicon.upsert_opt_rule(payload, at)

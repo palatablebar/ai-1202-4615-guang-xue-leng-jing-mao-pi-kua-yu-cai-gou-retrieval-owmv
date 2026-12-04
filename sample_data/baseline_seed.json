@@ -58,7 +58,12 @@
       "exposure_pos": 1,
       "is_new": false,
       "window_start": "2026-01-01T00:00:00Z",
-      "window_end": "2027-06-01T00:00:00Z"
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.5168,
+        "vd": 64.17,
+        "coating": "MgF2增透膜"
+      }
     },
     {
       "item_id": "OPT-1502",
@@ -76,7 +81,12 @@
       "exposure_pos": 2,
       "is_new": true,
       "window_start": "2026-01-01T00:00:00Z",
-      "window_end": "2027-06-01T00:00:00Z"
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.5168,
+        "vd": 64.17,
+        "coating": "分光膜"
+      }
     },
     {
       "item_id": "OPT-1503",
@@ -94,7 +104,12 @@
       "exposure_pos": 3,
       "is_new": false,
       "window_start": "2026-01-01T00:00:00Z",
-      "window_end": "2027-06-01T00:00:00Z"
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.4585,
+        "vd": 67.82,
+        "coating": "增透膜"
+      }
     },
     {
       "item_id": "OPT-1504",
@@ -111,7 +126,12 @@
       "exposure_pos": 1,
       "is_new": false,
       "window_start": "2026-01-01T00:00:00Z",
-      "window_end": "2027-06-01T00:00:00Z"
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.5168,
+        "vd": 64.17,
+        "coating": "增透膜"
+      }
     },
     {
       "item_id": "OPT-1505",
@@ -129,7 +149,122 @@
       "exposure_pos": 4,
       "is_new": false,
       "window_start": "2026-01-01T00:00:00Z",
-      "window_end": "2027-06-01T00:00:00Z"
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.8052,
+        "vd": 25.43,
+        "coating": "增透膜"
+      }
+    },
+    {
+      "item_id": "OPT-1511",
+      "title": "H-K9L 硼硅冕牌光学玻璃 屋脊棱镜允差边缘批",
+      "zone": "冕牌系",
+      "code": "HK9L-RIDGE-E",
+      "tags": [
+        "H-K9L",
+        "硼硅冕牌光学玻璃",
+        "棱镜",
+        "无铅"
+      ],
+      "base_metric": 3.9,
+      "base_score": 0.86,
+      "exposure_pos": 2,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.5177,
+        "vd": 64.9,
+        "coating": "MgF2增透膜"
+      }
+    },
+    {
+      "item_id": "OPT-1512",
+      "title": "H-LaK51 镧冕光学玻璃 等腰棱镜毛坯",
+      "zone": "镧冕系",
+      "code": "HLAK51-PRISM-A",
+      "tags": [
+        "镧冕光学玻璃",
+        "棱镜",
+        "无铅"
+      ],
+      "base_metric": 2.8,
+      "base_score": 0.88,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.517,
+        "vd": 64.3,
+        "coating": "MgF2增透膜"
+      }
+    },
+    {
+      "item_id": "OPT-1513",
+      "title": "H-F4 火石光学玻璃 棱镜毛坯 参数待补批",
+      "zone": "火石系",
+      "code": "HF4-PRISM-B",
+      "tags": [
+        "火石",
+        "棱镜",
+        "无铅"
+      ],
+      "base_metric": 4.4,
+      "base_score": 0.8,
+      "exposure_pos": 4,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.5169,
+        "coating": "增透膜"
+      }
+    },
+    {
+      "item_id": "OPT-1514",
+      "title": "H-BaK6 钡冕光学玻璃 棱镜毛坯",
+      "zone": "钡冕系",
+      "code": "HBAK6-PRISM-A",
+      "tags": [
+        "钡冕",
+        "棱镜",
+        "无铅"
+      ],
+      "base_metric": 3.1,
+      "base_score": 0.85,
+      "exposure_pos": 3,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.5185,
+        "vd": 64.5,
+        "coating": "增透膜"
+      }
+    },
+    {
+      "item_id": "OPT-1515",
+      "title": "库存镀膜毛坯 屋脊型批次",
+      "zone": "冕牌系",
+      "code": "HK9L-COAT-STK",
+      "tags": [
+        "库存",
+        "镀膜",
+        "屋脊型"
+      ],
+      "base_metric": 3.6,
+      "base_score": 0.83,
+      "exposure_pos": 5,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z",
+      "extra_meta": {
+        "nd": 1.5168,
+        "vd": 64.17,
+        "coating": "MgF2增透膜"
+      }
     }
   ],
   "restrictions": [

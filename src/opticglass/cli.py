@@ -67,6 +67,19 @@ def build_opt_parser() -> argparse.ArgumentParser:
     p_query.add_argument("--history", action="append", default=[], help="多轮会话历史上下文（可多次传入）")
     p_query.add_argument("--export-receipt", default=None, help="原子导出回执 JSON 文件路径")
 
+    p_sub = sub.add_parser("substitute-blanks", help="冕牌系缺货时检索可询价替代清单（跨谱系门禁与末位名额说明）")
+    p_sub.add_argument("--query", required=True, help="待处理业务查询文本")
+    p_sub.add_argument("--at", default="2026-12-02T10:00:00Z", help="评估时间戳（ISO-8601 UTC）")
+    p_sub.add_argument("--zone", default="冕牌系", help="目标谱系（默认冕牌系）")
+    p_sub.add_argument("--limit", type=int, default=5, help="替代清单名额上限")
+    p_sub.add_argument("--user-id", default=None, help="访问授权用户标识")
+    p_sub.add_argument("--nd", type=float, default=None, help="询盘期望折射率 nd")
+    p_sub.add_argument("--vd", type=float, default=None, help="询盘期望阿贝数 vd")
+    p_sub.add_argument("--nd-tol", type=float, default=None, help="询盘折射率允差（默认 0.001）")
+    p_sub.add_argument("--vd-tol", type=float, default=None, help="询盘阿贝数允差（默认 0.8）")
+    p_sub.add_argument("--history", action="append", default=[], help="多轮会话历史上下文（可多次传入）")
+    p_sub.add_argument("--export-receipt", default=None, help="原子导出回执 JSON 文件路径")
+
     p_dirty = sub.add_parser("demo-dirty", help="演练脏查询退化、零结果轨迹与坏行隔离暂存")
     p_dirty.add_argument("--bundle", default=None, help="脏数据演练包 JSON 路径")
 
@@ -151,6 +164,30 @@ def run_opt_cli(argv: Optional[Sequence[str]] = None) -> int:
                 user_id=ns.user_id,
                 subject_id=ns.subject_id,
                 layer=ns.layer,
+                history=ns.history or None,
+                export_receipt_path=export_path,
+            )
+            _print_opt_json(out)
+            return 0
+
+        if ns.command == "substitute-blanks":
+            inquiry: Dict[str, Any] = {}
+            if ns.nd is not None:
+                inquiry["nd"] = ns.nd
+            if ns.vd is not None:
+                inquiry["vd"] = ns.vd
+            if ns.nd_tol is not None:
+                inquiry["nd_tol"] = ns.nd_tol
+            if ns.vd_tol is not None:
+                inquiry["vd_tol"] = ns.vd_tol
+            export_path = Path(ns.export_receipt) if ns.export_receipt else None
+            out = pipe.execute_opt_substitute_query(
+                query_text=ns.query,
+                at=ns.at,
+                zone=ns.zone,
+                limit=ns.limit,
+                inquiry=inquiry,
+                user_id=ns.user_id,
                 history=ns.history or None,
                 export_receipt_path=export_path,
             )
